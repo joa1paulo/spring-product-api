@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — Spring Product API</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --error-bg: rgba(239, 68, 68, 0.14);
+            --error-text: #fca5a5;
+            --ok-bg: rgba(34, 197, 94, 0.14);
+            --ok-text: #86efac;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+        }
+        h1 { font-size: 1.4rem; margin-bottom: 0.35rem; }
+        .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            background: var(--bg);
+            padding: 0.25rem;
+            border-radius: 8px;
+        }
+        .tab {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 0.6rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab.active { background: var(--primary); color: #fff; }
+        .field { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+        input {
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+        input:focus { outline: none; border-color: var(--primary); }
+        button[type="submit"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+        button[type="submit"]:hover { background: var(--primary-hover); }
+        .alert {
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            display: none;
+            white-space: pre-line;
+        }
+        .alert.error { display: block; background: var(--error-bg); color: var(--error-text); border: 1px solid rgba(239, 68, 68, 0.35); }
+        .alert.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid rgba(34, 197, 94, 0.35); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<main class="card">
+    <h1>Spring Product API</h1>
+    <p class="subtitle">Sign in or create an account to manage the product catalog.</p>
+
+    <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Sign In</button>
+        <button id="tab-register" class="tab" type="button">Register</button>
+    </div>
+
+    <div id="alert" class="alert" role="alert"></div>
+
+    <form id="login-form">
+        <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required autocomplete="current-password">
+        </div>
+        <button type="submit">Sign In</button>
+    </form>
+
+    <form id="register-form" class="hidden">
+        <div class="field">
+            <label for="reg-name">Name</label>
+            <input id="reg-name" type="text" required maxlength="100" placeholder="Your name">
+        </div>
+        <div class="field">
+            <label for="reg-email">Email</label>
+            <input id="reg-email" type="email" required autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+            <label for="reg-password">Password (min 6 characters)</label>
+            <input id="reg-password" type="password" required minlength="6" maxlength="72" autocomplete="new-password">
+        </div>
+        <button type="submit">Create Account</button>
+    </form>
+</main>
+
+<script>
+    if (localStorage.getItem('auth_token')) {
+        window.location.href = '/';
+    }
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const alertBox = document.getElementById('alert');
+
+    function showAlert(message, type) {
+        alertBox.textContent = message;
+        alertBox.className = 'alert ' + type;
+    }
+
+    function clearAlert() {
+        alertBox.textContent = '';
+        alertBox.className = 'alert';
+    }
+
+    function formatError(data, fallback) {
+        if (!data) return fallback;
+        if (data.fieldErrors) {
+            const lines = Object.entries(data.fieldErrors).map(([k, v]) => `${k}: ${v}`);
+            return `${data.message || fallback}\n${lines.join('\n')}`;
+        }
+        return data.message || fallback;
+    }
+
+    function switchTab(mode) {
+        clearAlert();
+        const isLogin = mode === 'login';
+        tabLogin.classList.toggle('active', isLogin);
+        tabRegister.classList.toggle('active', !isLogin);
+        loginForm.classList.toggle('hidden', !isLogin);
+        registerForm.classList.toggle('hidden', isLogin);
+    }
+
+    tabLogin.addEventListener('click', () => switchTab('login'));
+    tabRegister.addEventListener('click', () => switchTab('register'));
+
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlert();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                showAlert(formatError(data, 'Sign in failed'), 'error');
+                return;
+            }
+            localStorage.setItem('auth_token', data.token);
+            localStorage.setItem('auth_user', JSON.stringify(data.user));
+            window.location.href = '/';
+        } catch {
+            showAlert('Network error while signing in.', 'error');
+        }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlert();
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+
+        try {
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                showAlert(formatError(data, 'Registration failed'), 'error');
+                return;
+            }
+            registerForm.reset();
+            switchTab('login');
+            document.getElementById('login-email').value = data.email;
+            showAlert('Account created successfully. You can sign in now.', 'ok');
+        } catch {
+            showAlert('Network error while creating account.', 'error');
+        }
+    });
+</script>
+</body>
+</html>

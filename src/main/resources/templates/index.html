@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Catalog — Spring Product API</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --ok: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 1.5rem;
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .user-bar { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+        .badge {
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+        }
+        .badge.admin { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .grid { display: grid; grid-template-columns: 340px 1fr; gap: 1.25rem; align-items: start; }
+        @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        h2 { font-size: 1.05rem; margin-bottom: 1rem; }
+        .field { margin-bottom: 0.85rem; }
+        label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+        input, select {
+            width: 100%;
+            padding: 0.55rem 0.7rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 0.55rem 0.9rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            color: #fff;
+            background: var(--primary);
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn.secondary { background: #334155; }
+        .btn.warn { background: #b45309; }
+        .btn.danger { background: #b91c1c; }
+        .btn.sm { padding: 0.35rem 0.6rem; font-size: 0.78rem; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+        .toolbar {
+            display: grid;
+            grid-template-columns: 1fr 150px 90px auto;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        @media (max-width: 640px) { .toolbar { grid-template-columns: 1fr 1fr; } }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+        .pager {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .alert {
+            padding: 0.7rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: none;
+            white-space: pre-line;
+        }
+        .alert.error { display: block; background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .alert.ok { display: block; background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .history { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+        .log-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.6rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+        }
+        .log-head { display: flex; justify-content: space-between; margin-bottom: 0.35rem; }
+        .log-body { color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+        .status-ok { color: var(--ok); font-weight: 700; }
+        .status-err { color: var(--danger); font-weight: 700; }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>Product Catalog</h1>
+    </div>
+    <div class="user-bar">
+        <span id="user-label"></span>
+        <span id="role-badge" class="badge"></span>
+        <button id="logout-btn" class="btn secondary sm" type="button">Sign Out</button>
+    </div>
+</header>
+
+<div id="alert" class="alert" role="alert"></div>
+
+<div class="grid">
+    <section class="card">
+        <h2 id="form-title">New Product</h2>
+        <form id="product-form">
+            <input id="prod-id" type="hidden">
+            <div class="field">
+                <label for="prod-name">Name</label>
+                <input id="prod-name" type="text" required maxlength="120" placeholder="e.g. Mechanical Keyboard">
+            </div>
+            <div class="field">
+                <label for="prod-desc">Description (optional)</label>
+                <input id="prod-desc" type="text" maxlength="500" placeholder="Short description">
+            </div>
+            <div class="field">
+                <label for="prod-price">Price</label>
+                <input id="prod-price" type="number" step="0.01" min="0.01" required placeholder="19.99">
+            </div>
+            <div class="btn-row">
+                <button id="submit-btn" class="btn" type="submit">Create Product</button>
+                <button id="patch-btn" class="btn warn" type="button" style="display:none;">Patch Price Only</button>
+                <button id="cancel-btn" class="btn secondary" type="button" style="display:none;">Cancel</button>
+            </div>
+        </form>
+    </section>
+
+    <section>
+        <div class="card">
+            <h2>Products</h2>
+            <div class="toolbar">
+                <input id="filter-name" type="text" placeholder="Filter by name...">
+                <select id="sort-select">
+                    <option value="id,asc">ID (Asc)</option>
+                    <option value="price,asc">Price (Low -> High)</option>
+                    <option value="price,desc">Price (High -> Low)</option>
+                    <option value="name,asc">Name (A -> Z)</option>
+                </select>
+                <select id="size-select">
+                    <option value="5">5 / page</option>
+                    <option value="10" selected>10 / page</option>
+                    <option value="20">20 / page</option>
+                </select>
+                <button id="search-btn" class="btn" type="button">Search</button>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="products-body"></tbody>
+            </table>
+
+            <div class="pager">
+                <button id="prev-btn" class="btn secondary sm" type="button">Previous</button>
+                <span id="page-info">Page 1 of 1</span>
+                <button id="next-btn" class="btn secondary sm" type="button">Next</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Request History</h2>
+            <div id="history" class="history"></div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+        window.location.href = '/login';
+    }
+
+    const user = JSON.parse(localStorage.getItem('auth_user') || '{}');
+    document.getElementById('user-label').textContent = user.email ? `${user.name} (${user.email})` : 'Authenticated';
+    const roleBadge = document.getElementById('role-badge');
+    roleBadge.textContent = user.role || 'USER';
+    if (user.role === 'ADMIN') roleBadge.classList.add('admin');
+
+    let currentPage = 0;
+    const alertBox = document.getElementById('alert');
+    const historyBox = document.getElementById('history');
+    const formTitle = document.getElementById('form-title');
+    const prodIdInput = document.getElementById('prod-id');
+    const prodNameInput = document.getElementById('prod-name');
+    const prodDescInput = document.getElementById('prod-desc');
+    const prodPriceInput = document.getElementById('prod-price');
+    const submitBtn = document.getElementById('submit-btn');
+    const patchBtn = document.getElementById('patch-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+
+    function showAlert(message, type) {
+        alertBox.textContent = message;
+        alertBox.className = 'alert ' + type;
+    }
+
+    function clearAlert() {
+        alertBox.textContent = '';
+        alertBox.className = 'alert';
+    }
+
+    function logout() {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        window.location.href = '/login';
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', logout);
+
+    function logRequest(method, url, status, ms, payload) {
+        const item = document.createElement('div');
+        item.className = 'log-item';
+
+        const head = document.createElement('div');
+        head.className = 'log-head';
+
+        const left = document.createElement('span');
+        left.textContent = `${method} ${url}`;
+
+        const right = document.createElement('span');
+        right.className = status >= 200 && status < 300 ? 'status-ok' : 'status-err';
+        right.textContent = `${status} (${ms} ms)`;
+
+        head.append(left, right);
+
+        const body = document.createElement('div');
+        body.className = 'log-body';
+        body.textContent = payload ? JSON.stringify(payload, null, 2) : '(empty body)';
+
+        item.append(head, body);
+        historyBox.prepend(item);
+    }
+
+    async function apiFetch(method, url, body) {
+        const start = performance.now();
+        const headers = { 'Authorization': `Bearer ${token}` };
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+        const res = await fetch(url, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined
+        });
+        const ms = Math.round(performance.now() - start);
+        const data = res.status === 204 ? null : await res.json().catch(() => null);
+        logRequest(method, url, res.status, ms, data);
+
+        if (res.status === 401) {
+            logout();
+            return null;
+        }
+        return { ok: res.ok, status: res.status, data };
+    }
+
+    function formatError(data, fallback) {
+        if (!data) return fallback;
+        if (data.fieldErrors) {
+            const lines = Object.entries(data.fieldErrors).map(([k, v]) => `${k}: ${v}`);
+            return `${data.message || fallback}\n${lines.join('\n')}`;
+        }
+        return data.message || fallback;
+    }
+
+    function resetForm() {
+        prodIdInput.value = '';
+        prodNameInput.value = '';
+        prodDescInput.value = '';
+        prodPriceInput.value = '';
+        formTitle.textContent = 'New Product';
+        submitBtn.textContent = 'Create Product';
+        patchBtn.style.display = 'none';
+        cancelBtn.style.display = 'none';
+    }
+
+    function startEdit(product) {
+        prodIdInput.value = product.id;
+        prodNameInput.value = product.name;
+        prodDescInput.value = product.description || '';
+        prodPriceInput.value = Number(product.price).toFixed(2);
+        formTitle.textContent = `Edit Product #${product.id}`;
+        submitBtn.textContent = 'Save Full (PUT)';
+        patchBtn.style.display = 'inline-block';
+        cancelBtn.style.display = 'inline-block';
+    }
+
+    cancelBtn.addEventListener('click', resetForm);
+
+    async function loadProducts() {
+        const name = document.getElementById('filter-name').value.trim();
+        const sort = document.getElementById('sort-select').value;
+        const size = document.getElementById('size-select').value;
+        const params = new URLSearchParams({ page: currentPage, size, sort });
+        if (name) params.set('name', name);
+
+        const result = await apiFetch('GET', `/api/products?${params.toString()}`);
+        if (!result || !result.ok) return;
+
+        const page = result.data;
+        const tbody = document.getElementById('products-body');
+        tbody.textContent = '';
+
+        if (page.content.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 5;
+            td.textContent = 'No products found.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        } else {
+            page.content.forEach(p => {
+                const tr = document.createElement('tr');
+
+                const tdId = document.createElement('td');
+                tdId.textContent = p.id;
+
+                const tdName = document.createElement('td');
+                tdName.textContent = p.name;
+
+                const tdDesc = document.createElement('td');
+                tdDesc.textContent = p.description || '-';
+
+                const tdPrice = document.createElement('td');
+                tdPrice.textContent = `$${Number(p.price).toFixed(2)}`;
+
+                const tdActions = document.createElement('td');
+                tdActions.className = 'actions';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn secondary sm';
+                editBtn.textContent = 'Edit';
+                editBtn.addEventListener('click', () => startEdit(p));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn danger sm';
+                delBtn.textContent = 'Delete';
+                delBtn.addEventListener('click', () => deleteProduct(p.id));
+
+                tdActions.append(editBtn, delBtn);
+                tr.append(tdId, tdName, tdDesc, tdPrice, tdActions);
+                tbody.appendChild(tr);
+            });
+        }
+
+        const totalPages = Math.max(page.totalPages, 1);
+        document.getElementById('page-info').textContent =
+            `Page ${page.page + 1} of ${totalPages} (${page.totalElements} total)`;
+        document.getElementById('prev-btn').disabled = page.first;
+        document.getElementById('next-btn').disabled = page.last || page.totalPages === 0;
+    }
+
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlert();
+        const id = prodIdInput.value;
+        const payload = {
+            name: prodNameInput.value.trim(),
+            description: prodDescInput.value.trim() || null,
+            price: Number(prodPriceInput.value)
+        };
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `/api/products/${id}` : '/api/products';
+        const result = await apiFetch(method, url, payload);
+        if (!result) return;
+
+        if (!result.ok) {
+            showAlert(formatError(result.data, 'Operation failed'), 'error');
+            return;
+        }
+        showAlert(id ? `Product #${id} updated (PUT).` : `Product #${result.data.id} created.`, 'ok');
+        resetForm();
+        loadProducts();
+    });
+
+    patchBtn.addEventListener('click', async () => {
+        clearAlert();
+        const id = prodIdInput.value;
+        if (!id) return;
+
+        const result = await apiFetch('PATCH', `/api/products/${id}`, {
+            price: Number(prodPriceInput.value)
+        });
+        if (!result) return;
+
+        if (!result.ok) {
+            showAlert(formatError(result.data, 'Patch failed'), 'error');
+            return;
+        }
+        showAlert(`Product #${id} price patched (PATCH).`, 'ok');
+        resetForm();
+        loadProducts();
+    });
+
+    async function deleteProduct(id) {
+        clearAlert();
+        const result = await apiFetch('DELETE', `/api/products/${id}`);
+        if (!result) return;
+
+        if (!result.ok) {
+            showAlert(`${result.status}: ${formatError(result.data, 'Delete failed')}`, 'error');
+            return;
+        }
+        showAlert(`Product #${id} deleted.`, 'ok');
+        loadProducts();
+    }
+
+    document.getElementById('search-btn').addEventListener('click', () => { currentPage = 0; loadProducts(); });
+    document.getElementById('sort-select').addEventListener('change', () => { currentPage = 0; loadProducts(); });
+    document.getElementById('size-select').addEventListener('change', () => { currentPage = 0; loadProducts(); });
+    document.getElementById('prev-btn').addEventListener('click', () => { if (currentPage > 0) { currentPage--; loadProducts(); } });
+    document.getElementById('next-btn').addEventListener('click', () => { currentPage++; loadProducts(); });
+
+    loadProducts();
+</script>
+</body>
+</html>
