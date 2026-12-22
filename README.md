@@ -1,3 +1,7 @@
+<p align="right">
+  <strong>English</strong> | <a href="./README.pt-BR.md">Português (BR)</a>
+</p>
+
 # Spring Product API
 
 Containerized REST API and web dashboard for product catalog management built with **Java 25 LTS**, **Spring Boot 4.2**, **PostgreSQL 16**, **Flyway**, and **stateless JWT authentication** with role-based access control (`USER` / `ADMIN`).
