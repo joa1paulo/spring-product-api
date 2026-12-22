@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -94,6 +94,28 @@
         .alert.error { display: block; background: var(--error-bg); color: var(--error-text); border: 1px solid rgba(239, 68, 68, 0.35); }
         .alert.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid rgba(34, 197, 94, 0.35); }
         .hidden { display: none; }
+        .demo-box {
+            margin-top: 1.25rem;
+            padding: 0.9rem;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-size: 0.85rem;
+        }
+        .demo-box strong { color: #fcd34d; display: block; margin-bottom: 0.35rem; }
+        .demo-box code { color: var(--text); background: var(--bg); padding: 0.1rem 0.35rem; border-radius: 4px; }
+        .demo-fill-btn {
+            margin-top: 0.6rem;
+            padding: 0.45rem 0.75rem;
+            border: none;
+            border-radius: 6px;
+            background: #b45309;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .demo-fill-btn:hover { background: #92400e; }
     </style>
 </head>
 <body>
@@ -135,9 +157,23 @@
         </div>
         <button type="submit">Create Account</button>
     </form>
+    <div th:if="${demoBannerEnabled}" class="demo-box">
+        <strong>Preview Demo Account (ADMIN)</strong>
+        <div>Email: <code>admin@admin.com</code> &nbsp;|&nbsp; Password: <code>123456</code></div>
+        <button id="fill-admin-btn" class="demo-fill-btn" type="button">Fill Admin Credentials</button>
+    </div>
 </main>
 
 <script>
+    const fillAdminBtn = document.getElementById('fill-admin-btn');
+    if (fillAdminBtn) {
+        fillAdminBtn.addEventListener('click', () => {
+            switchTab('login');
+            document.getElementById('login-email').value = 'admin@admin.com';
+            document.getElementById('login-password').value = '123456';
+        });
+    }
+
     if (localStorage.getItem('auth_token')) {
         window.location.href = '/';
     }
